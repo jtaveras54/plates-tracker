@@ -1,0 +1,914 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Dealer Plate &amp; Gas Card Tracker — Krishna Nissan</title>
+    <style>
+      :root {
+        --bg: #eef1f5;
+        --surface: #ffffff;
+        --surface-2: #e3e9f0;
+        --ink: #16222f;
+        --ink-soft: #4c5d6e;
+        --line: #c9d3dd;
+        --navy: #0b3d66;
+        --navy-ink: #ffffff;
+        --red: #b00020;
+        --red-bg: #fbe9ec;
+        --green: #14663a;
+        --green-bg: #e4f3ea;
+        --amber: #8a5a00;
+        --amber-bg: #fdf0d5;
+        --focus: #1a6fd4;
+        --shadow: 0 1px 3px rgba(16, 34, 54, .14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e141b;
+          --surface: #18222d;
+          --surface-2: #232f3d;
+          --ink: #e8eef4;
+          --ink-soft: #a7b6c4;
+          --line: #33445a;
+          --navy: #2f6db3;
+          --navy-ink: #ffffff;
+          --red: #ff8fa0;
+          --red-bg: #3d1d26;
+          --green: #7fd6a4;
+          --green-bg: #173526;
+          --amber: #f2c879;
+          --amber-bg: #3a2f14;
+          --focus: #6db3f2;
+          --shadow: 0 1px 3px rgba(0, 0, 0, .5);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+        font-size: 16px;
+        line-height: 1.45;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, select, input { font: inherit; color: inherit; }
+      button, select, input[type="text"], input[type="password"] { min-height: 44px; }
+      button {
+        cursor: pointer;
+        border: 1px solid var(--line);
+        background: var(--surface-2);
+        border-radius: 8px;
+        padding: 8px 16px;
+        font-weight: 600;
+      }
+      button:disabled { opacity: .45; cursor: not-allowed; }
+      button.primary { background: var(--navy); border-color: var(--navy); color: var(--navy-ink); }
+      button.danger { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+      button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+      select, input[type="text"], input[type="password"] {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--surface);
+        padding: 8px 10px;
+      }
+      label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: 4px; color: var(--ink-soft); }
+      .wrap { max-width: 880px; margin: 0 auto; padding: 12px 12px 40px; }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        box-shadow: var(--shadow);
+        padding: 16px;
+        margin-bottom: 16px;
+      }
+      h2 { font-size: 1.15rem; margin: 0 0 4px; font-weight: 800; letter-spacing: -.01em; }
+      h2 .count { color: var(--ink-soft); font-weight: 600; font-size: .95rem; }
+      .sub { color: var(--ink-soft); font-size: .9rem; margin: 0 0 12px; }
+      .grid { display: grid; gap: 12px; }
+      @media (min-width: 640px) { .grid.cols-2 { grid-template-columns: 1fr 1fr; } .grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; } }
+      /* Sign-in bar */
+      .signin { border-top: 5px solid var(--navy); }
+      .who { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+      .who .name { font-size: 1.05rem; font-weight: 800; }
+      .who .role { color: var(--ink-soft); font-size: .9rem; }
+      .who .spacer { flex: 1; }
+      .msg { border-radius: 8px; padding: 10px 12px; margin: 0 0 12px; font-size: .95rem; display: none; }
+      .msg.show { display: block; }
+      .msg.err { background: var(--red-bg); color: var(--red); border: 1px solid var(--red); font-weight: 600; }
+      .msg.ok { background: var(--green-bg); color: var(--green); border: 1px solid var(--green); }
+      .syncbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+      .syncbar .status { color: var(--ink-soft); font-size: .85rem; }
+      .syncbar .spacer { flex: 1; }
+      /* Kind toggle */
+      .kindtoggle { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+      .kindtoggle button { min-height: 52px; font-size: 1.05rem; font-weight: 800; }
+      .kindtoggle button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: var(--navy-ink); }
+      .issuebtn { width: 100%; min-height: 52px; font-size: 1.05rem; margin-top: 12px; }
+      /* Rows */
+      .row {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+        padding: 10px 0; border-top: 1px solid var(--line);
+      }
+      .row:first-of-type { border-top: none; }
+      .item-label { font-weight: 800; font-size: 1.02rem; }
+      .meta { color: var(--ink-soft); font-size: .88rem; }
+      .meta b { color: var(--ink); font-weight: 700; }
+      .row .spacer { flex: 1; }
+      .note { color: var(--ink-soft); font-size: .85rem; flex-basis: 100%; }
+      .chip {
+        display: inline-block; padding: 2px 9px; border-radius: 999px;
+        font-size: .78rem; font-weight: 700; white-space: nowrap;
+      }
+      .chip.out { background: var(--red-bg); color: var(--red); }
+      .chip.free { background: var(--green-bg); color: var(--green); }
+      .chip.assigned { background: var(--amber-bg); color: var(--amber); }
+      .chip.role { background: var(--surface-2); color: var(--ink-soft); }
+      .dept-head { font-weight: 800; margin: 14px 0 2px; font-size: .98rem; }
+      .dept-head:first-child { margin-top: 0; }
+      .empty { color: var(--ink-soft); padding: 8px 0 2px; }
+      .logentry .when { white-space: nowrap; }
+      .loading { text-align: center; color: var(--ink-soft); padding: 40px 0; }
+      .addform { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; }
+      .deletebtn { min-height: 36px; padding: 4px 12px; font-size: .88rem; }
+      /* Search */
+      .searchbar { display: flex; gap: 10px; align-items: stretch; }
+      .searchbar input { flex: 1; }
+      .searchbar button { white-space: nowrap; }
+      .resultbtn {
+        width: 100%; text-align: left; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+        background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+        padding: 10px 12px; margin-top: 8px; font-weight: 400; min-height: 48px;
+      }
+      .resultbtn:hover, .resultbtn:focus-visible { border-color: var(--focus); }
+      .resultbtn[aria-pressed="true"] { border-color: var(--navy); background: var(--surface-2); }
+      .resultbtn .item-label { font-size: 1rem; }
+      .resultbtn .spacer { flex: 1; }
+      .detailbox { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 14px; }
+      .detailbox h3 { font-size: 1.05rem; margin: 0 0 6px; font-weight: 800; }
+      .statusline { margin: 0 0 6px; font-size: .95rem; }
+      .history-head { font-weight: 800; margin: 14px 0 2px; font-size: .98rem; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="syncbar">
+        <span class="status" id="syncStatus">Connecting to the shared records…</span>
+        <span class="spacer"></span>
+        <button type="button" id="refreshBtn">↻ Refresh</button>
+      </div>
+      <p class="msg err" id="errBox" role="alert"></p>
+      <p class="msg ok" id="okBox" role="status"></p>
+
+      <!-- Search history (visible to anyone who can view the page) -->
+      <section class="card" aria-label="Search plate or gas card history">
+        <h2>Search history</h2>
+        <p class="sub">Find a plate, transporter, or gas card and see where it is now and everywhere it has been.</p>
+        <label for="searchInput">Plate number, transporter number, or gas card name / last 4</label>
+        <div class="searchbar">
+          <input type="text" id="searchInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. 61168, 0929, or Prep" />
+          <button type="button" id="searchClearBtn">Clear</button>
+        </div>
+        <div id="searchResults"></div>
+        <div id="searchDetail"></div>
+      </section>
+
+      <!-- Sign-in -->
+      <section class="card signin" aria-label="Manager sign-in">
+        <div id="signedOut">
+          <h2>Manager sign-in</h2>
+          <p class="sub">Anyone can view the board. Sign in with your PIN to issue plates &amp; cards or take returns.</p>
+          <div class="grid cols-3">
+            <div>
+              <label for="mgrSelect">Your name</label>
+              <select id="mgrSelect"></select>
+            </div>
+            <div>
+              <label for="pinInput" id="pinLabel">PIN</label>
+              <input type="password" id="pinInput" inputmode="numeric" autocomplete="off" placeholder="PIN" />
+            </div>
+            <div id="pin2Wrap" hidden>
+              <label for="pin2Input">Set your PIN — enter it again</label>
+              <input type="password" id="pin2Input" inputmode="numeric" autocomplete="off" placeholder="PIN again" />
+            </div>
+          </div>
+          <p class="sub" id="pinHint" style="margin-top:10px"></p>
+          <button type="button" class="primary" id="signInBtn" style="width:100%">Sign in</button>
+        </div>
+        <div id="signedIn" hidden>
+          <div class="who">
+            <span class="name" id="whoName"></span>
+            <span class="role" id="whoRole"></span>
+            <span class="spacer"></span>
+            <button type="button" id="signOutBtn">Sign out</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Check-out / Issue -->
+      <section class="card" aria-label="Check out an item">
+        <h2>Check out</h2>
+        <p class="sub" id="issueSub">Pick what you're handing out, then who it's going to.</p>
+        <div class="kindtoggle" role="group" aria-label="Item type">
+          <button type="button" id="kindPlate" aria-pressed="true">Plates</button>
+          <button type="button" id="kindCard" aria-pressed="false">Gas card</button>
+        </div>
+        <div class="grid cols-3">
+          <div>
+            <label for="itemSelect" id="itemLabel">Plate</label>
+            <select id="itemSelect"></select>
+          </div>
+          <div>
+            <label for="deptSelect">Department</label>
+            <select id="deptSelect"></select>
+          </div>
+          <div>
+            <label for="personSelect">Issued to</label>
+            <select id="personSelect"></select>
+          </div>
+        </div>
+        <button type="button" class="primary issuebtn" id="issueBtn">Check out</button>
+      </section>
+
+      <!-- Out now -->
+      <section class="card" aria-label="Out now">
+        <h2>Out now <span class="count" id="outCount"></span></h2>
+        <div id="outList"></div>
+      </section>
+
+      <!-- Assigned -->
+      <section class="card" aria-label="Assigned plates">
+        <h2>Assigned <span class="count" id="assignedCount"></span></h2>
+        <p class="sub">Standing assignments — these plates stay with their holder and can't be checked out.</p>
+        <div id="assignedList"></div>
+      </section>
+
+      <!-- Inventory (Juan Taveras & Colleen Fleischer only) -->
+      <section class="card" id="inventorySection" aria-label="Inventory" hidden>
+        <h2>Inventory <span class="count" id="invCount"></span></h2>
+        <div id="invList"></div>
+      </section>
+
+      <!-- People (Juan Taveras & Colleen Fleischer only) -->
+      <section class="card" id="peopleSection" aria-label="People" hidden>
+        <h2>People <span class="count" id="peopleCount"></span></h2>
+        <div id="peopleList"></div>
+        <div class="addform" id="addForm" hidden>
+          <h2 style="font-size:1rem">Add employee</h2>
+          <div class="grid cols-3">
+            <div>
+              <label for="newName">Full name</label>
+              <input type="text" id="newName" autocomplete="off" placeholder="e.g. Jane Smith" />
+            </div>
+            <div>
+              <label for="newDept">Department</label>
+              <select id="newDept"></select>
+            </div>
+            <div>
+              <label for="newTitle">Title (optional)</label>
+              <input type="text" id="newTitle" autocomplete="off" placeholder="e.g. Tech" />
+            </div>
+          </div>
+          <button type="button" class="primary" id="addBtn" style="margin-top:12px; width:100%">Add employee</button>
+        </div>
+      </section>
+
+      <!-- Activity log -->
+      <section class="card" aria-label="Activity log">
+        <h2>Activity log <span class="count" id="logCount"></span></h2>
+        <div id="logList"></div>
+      </section>
+
+      <div class="loading" id="loadingBox">Loading the shared records…</div>
+    </div>
+
+    <script>
+      "use strict";
+      var SB_URL = "https://goizuxvnkltwcdojsbae.supabase.co";
+      var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdvaXp1eHZua2x0d2Nkb2pzYmFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2ODAyNzYsImV4cCI6MjExMDI1NjI3Nn0.m2MeAnWa0WYf1xKxbzKiLjQsK4XWDBup9GLgfw4UVZ0";
+      var DEPTS = ["Manager", "Sales", "PDI", "Service", "Parts", "Office"];
+      // Juan Taveras's own record is protected: only Juan himself may delete
+      // or modify it. Every other admin (including Colleen Fleischer) is
+      // refused, in the UI and again in the data layer (see mutate()).
+      var OWNER_NAME = "Juan Taveras";
+
+      var SEED = {"people": [{"name": "Juan Taveras", "dept": "Manager", "title": "Sales & Finance Manager", "canIssue": true, "isAdmin": true, "pin": null}, {"name": "John Devereux", "dept": "Manager", "title": "Sales Manager", "canIssue": true, "isAdmin": false, "pin": null}, {"name": "Joseph Modafferi", "dept": "Manager", "title": "Finance Manager", "canIssue": true, "isAdmin": false, "pin": null}, {"name": "Colleen Fleischer", "dept": "Manager", "title": "Office Manager / Comptroller", "canIssue": true, "isAdmin": true, "pin": null}, {"name": "Jasmine Estrada", "dept": "Manager", "title": "Assistant Office Manager", "canIssue": true, "isAdmin": false, "pin": null}, {"name": "Nicholas Calandrino", "dept": "Manager", "title": "General Manager", "canIssue": true, "isAdmin": false, "pin": null}, {"name": "Chetan Krishna", "dept": "Manager", "title": "Owner", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Jitesh Aggarwal", "dept": "Sales", "title": "", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Dorian Morgan", "dept": "Sales", "title": "", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Joshua Velasquez", "dept": "Sales", "title": "", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Robert Credido", "dept": "Sales", "title": "", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Satish Massand", "dept": "Sales", "title": "", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Susy Bonilla", "dept": "Sales", "title": "", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Evelin Fuentes", "dept": "Sales", "title": "", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Jordan Drew", "dept": "Sales", "title": "", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Larry Lazaro", "dept": "Sales", "title": "", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Saavi", "dept": "PDI", "title": "", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Leon Corlette", "dept": "PDI", "title": "", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Mustafa", "dept": "PDI", "title": "", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Isaac", "dept": "PDI", "title": "", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Justin", "dept": "PDI", "title": "", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Mervin Etwaroo", "dept": "PDI", "title": "Prep", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Jason Fachner", "dept": "Service", "title": "Service Manager", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Danny Suarez", "dept": "Service", "title": "Service Advisor", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Devendra Deonarayan", "dept": "Service", "title": "Tech", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Julius Moore", "dept": "Service", "title": "Tech", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Thomas Czaplicki", "dept": "Service", "title": "Tech", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "William Orellana", "dept": "Service", "title": "Tech", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Anthony Castro", "dept": "Parts", "title": "Parts Manager", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Brian Diaz", "dept": "Parts", "title": "Parts Counter", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Jordy Zeneca", "dept": "Parts", "title": "Parts Driver", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Joshua Berg", "dept": "Office", "title": "CFO", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Amanda Alcamo", "dept": "Office", "title": "Accounts Payable", "canIssue": false, "isAdmin": false, "pin": null}, {"name": "Glenda Moran", "dept": "Office", "title": "Title Clerk", "canIssue": false, "isAdmin": false, "pin": null}], "items": [{"label": "Plate 6116800", "kind": "plate", "note": "", "assignedTo": null}, {"label": "Plate 6116801", "kind": "plate", "note": "JOHNNY", "assignedTo": "JOHNNY"}, {"label": "Plate 6116802", "kind": "plate", "note": "", "assignedTo": null}, {"label": "Plate 6116803", "kind": "plate", "note": "PDI", "assignedTo": "PDI"}, {"label": "Plate 6116804", "kind": "plate", "note": "chris rtn 4/15/26 · SALES PLATE LOCKBOX", "assignedTo": "SALES PLATE LOCKBOX"}, {"label": "Plate 6116805", "kind": "plate", "note": "Josh · CHEATAN EX ASST 11/03", "assignedTo": "Josh"}, {"label": "Plate 6116806", "kind": "plate", "note": "SALES · SALES PLATE LOCKBOX", "assignedTo": "SALES PLATE LOCKBOX"}, {"label": "Plate 6116807", "kind": "plate", "note": "", "assignedTo": null}, {"label": "Plate 6116808", "kind": "plate", "note": "M0097 CHEATAN WIFE 11/3", "assignedTo": "M0097 CHEATAN WIFE 11/3"}, {"label": "Plate 6116809", "kind": "plate", "note": "", "assignedTo": null}, {"label": "Plate 6116810", "kind": "plate", "note": "JUAN", "assignedTo": "JUAN"}, {"label": "Plate 6116811", "kind": "plate", "note": "COLLEEN", "assignedTo": "COLLEEN"}, {"label": "Plate 6116820", "kind": "plate", "note": "", "assignedTo": null}, {"label": "Plate 6116821", "kind": "plate", "note": "Nick 08/26/26", "assignedTo": "Nicholas Calandrino"}, {"label": "Plate 6116822", "kind": "plate", "note": "Joseph", "assignedTo": "Joseph Modafferi"}, {"label": "Plate 6116823", "kind": "plate", "note": "", "assignedTo": null}, {"label": "Plate 6116824", "kind": "plate", "note": "", "assignedTo": null}, {"label": "Plate 6116825", "kind": "plate", "note": "", "assignedTo": null}, {"label": "Plate 6116826", "kind": "plate", "note": "", "assignedTo": null}, {"label": "Plate 6116827", "kind": "plate", "note": "", "assignedTo": null}, {"label": "Transporter 4103513", "kind": "plate", "note": "Transporter · Sayville 6/10/26 · rtn 09/10/26", "assignedTo": null}, {"label": "Transporter 4103514", "kind": "plate", "note": "Transporter · Sayville 6/10/26 · rtn 09/10/26", "assignedTo": null}, {"label": "Transporter 4103515", "kind": "plate", "note": "Transporter · Sayville 6/10/26 · rtn 09/10/26", "assignedTo": null}, {"label": "Transporter 4103516", "kind": "plate", "note": "Transporter · Sayville 6/10/26", "assignedTo": null}, {"label": "Parts - 0903", "kind": "card", "note": "WEX Fleet · card no. 5090-3 · FUEL ONLY · good thru 08/31", "assignedTo": null}, {"label": "Prep 1 - 0929", "kind": "card", "note": "WEX Fleet · card no. 5092-9 · good thru 08/31", "assignedTo": null}, {"label": "Prep 2 - 0861", "kind": "card", "note": "WEX Fleet · card no. 5086-1 · FUEL ONLY · good thru 08/31", "assignedTo": null}, {"label": "Prep 3 - 0853", "kind": "card", "note": "WEX Fleet · card no. 5085-3 · FUEL ONLY · good thru 08/31", "assignedTo": null}, {"label": "Service - 0887", "kind": "card", "note": "WEX Fleet · card no. 5088-7 · FUEL ONLY · good thru 08/31", "assignedTo": null}], "log": []};
+
+      var state = null;          // last known shared state
+      var currentUser = null;    // signed-in manager's name (this tab only)
+      var issueKind = "plate";   // "plate" | "card"
+      var searchQuery = "";      // current search text (this tab only)
+      var searchSelected = null; // label of the item whose history is open
+      var busy = false;          // a write is in flight
+      var writeChain = Promise.resolve();
+
+      function $(id) { return document.getElementById(id); }
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      function sbHeaders(extra) {
+        var h = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" };
+        if (extra) for (var k in extra) h[k] = extra[k];
+        return h;
+      }
+      function showError(msg) {
+        var b = $("errBox");
+        if (msg) { b.textContent = msg; b.classList.add("show"); }
+        else { b.textContent = ""; b.classList.remove("show"); }
+      }
+      var okTimer = null;
+      function showOk(msg) {
+        var b = $("okBox");
+        b.textContent = msg; b.classList.add("show");
+        if (okTimer) clearTimeout(okTimer);
+        okTimer = setTimeout(function () { b.classList.remove("show"); }, 5000);
+      }
+      function setSync(text) { $("syncStatus").textContent = text; }
+      function fmtTime(iso) {
+        if (!iso) return "";
+        var d = new Date(iso);
+        return d.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+      }
+      function fmtClock(d) {
+        return d.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit", second: "2-digit" });
+      }
+      function howLong(iso) {
+        var ms = Date.now() - new Date(iso).getTime();
+        if (ms < 0) ms = 0;
+        var mins = Math.floor(ms / 60000);
+        var days = Math.floor(mins / 1440);
+        var hrs = Math.floor((mins % 1440) / 60);
+        var m = mins % 60;
+        if (days > 0) return days + "d " + hrs + "h out";
+        if (hrs > 0) return hrs + "h " + m + "m out";
+        return m + "m out";
+      }
+      function sha256hex(text) {
+        return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (buf) {
+          var bytes = new Uint8Array(buf), hex = "";
+          for (var i = 0; i < bytes.length; i++) hex += ("0" + bytes[i].toString(16)).slice(-2);
+          return hex;
+        });
+      }
+
+      /* ---------- Supabase ---------- */
+      function fetchState() {
+        return fetch(SB_URL + "/rest/v1/tracker_state?id=eq.1&select=state", { headers: sbHeaders() })
+          .then(function (r) {
+            if (!r.ok) return r.text().then(function (t) { throw new Error("Read failed (" + r.status + "): " + t); });
+            return r.json();
+          })
+          .then(function (rows) {
+            if (!rows || !rows.length) return null;
+            return rows[0].state;
+          });
+      }
+      function insertSeed() {
+        return fetch(SB_URL + "/rest/v1/tracker_state", {
+          method: "POST",
+          headers: sbHeaders({ "Prefer": "return=minimal" }),
+          body: JSON.stringify({ id: 1, state: SEED })
+        }).then(function (r) {
+          if (!r.ok) return r.text().then(function (t) { throw new Error("Setup failed (" + r.status + "): " + t); });
+        });
+      }
+      function loadState() {
+        return fetchState().then(function (s) {
+          if (s) return s;
+          return insertSeed().then(fetchState).then(function (s2) {
+            if (!s2) throw new Error("The shared records could not be created.");
+            return s2;
+          });
+        });
+      }
+      // Every change: re-read first, mutate the fresh copy, PATCH, re-read after.
+      // `actor` is who is making the change (defaults to the signed-in user;
+      // the first-PIN sign-in passes the name explicitly, since nobody is
+      // signed in yet at that moment).
+      function mutate(fn, actor) {
+        var run = writeChain.then(function () {
+          busy = true;
+          return fetchState().then(function (fresh) {
+            if (!fresh) throw new Error("Could not read the shared records before saving.");
+            var next = JSON.parse(JSON.stringify(fresh));
+            fn(next);
+            // Hard rule: Juan Taveras's person record may only be deleted or
+            // modified by Juan himself. Any other actor's change to it —
+            // delete, rename, department/title edit, role/access change —
+            // is refused here, no matter what the UI allowed.
+            var actorName = actor || currentUser;
+            if (actorName !== OWNER_NAME) {
+              var before = null, after = null, i;
+              for (i = 0; i < fresh.people.length; i++) if (fresh.people[i].name === OWNER_NAME) before = fresh.people[i];
+              for (i = 0; i < next.people.length; i++) if (next.people[i].name === OWNER_NAME) after = next.people[i];
+              if (JSON.stringify(before) !== JSON.stringify(after)) {
+                throw new Error(OWNER_NAME + "'s record is protected — only " + OWNER_NAME + " can change it. Nothing was saved.");
+              }
+            }
+            return fetch(SB_URL + "/rest/v1/tracker_state?id=eq.1", {
+              method: "PATCH",
+              headers: sbHeaders({ "Prefer": "return=minimal" }),
+              body: JSON.stringify({ state: next, updated_at: new Date().toISOString() })
+            }).then(function (r) {
+              if (!r.ok) return r.text().then(function (t) { throw new Error("Save failed (" + r.status + "): " + t); });
+            }).then(fetchState).then(function (after) {
+              if (after) state = after;
+              busy = false;
+              render();
+              setSync("Shared records · saved & re-checked " + fmtClock(new Date()));
+            });
+          });
+        });
+        writeChain = run.then(function () {}, function () {});
+        return run;
+      }
+      function refresh(manual) {
+        if (busy) return Promise.resolve();
+        return loadState().then(function (s) {
+          state = s;
+          showError("");
+          render();
+          setSync("Shared records · updated " + fmtClock(new Date()) + " · auto-refreshes every 30s");
+          if (manual) showOk("Records refreshed.");
+        }).catch(function (e) {
+          showError("Could not load the shared records: " + e.message);
+          setSync("Connection problem — showing the last copy this phone loaded.");
+        });
+      }
+
+      /* ---------- Derived data ---------- */
+      function personByName(name) {
+        if (!state) return null;
+        for (var i = 0; i < state.people.length; i++) if (state.people[i].name === name) return state.people[i];
+        return null;
+      }
+      function openEntry(itemLabel) {
+        if (!state) return null;
+        for (var i = 0; i < state.log.length; i++) {
+          if (state.log[i].item === itemLabel && !state.log[i].backAt) return state.log[i];
+        }
+        return null;
+      }
+      function isOut(label) { return !!openEntry(label); }
+      function plateSortKey(label) {
+        var m = /(\d+)\s*$/.exec(label);
+        var num = m ? parseInt(m[1], 10) : 0;
+        return (label.indexOf("Transporter") === 0 ? 100000000 : 0) + num;
+      }
+      function sortedItems(kind) {
+        var list = state.items.filter(function (it) { return it.kind === kind; });
+        if (kind === "plate") list.sort(function (a, b) { return plateSortKey(a.label) - plateSortKey(b.label); });
+        else list.sort(function (a, b) { return a.label.localeCompare(b.label); });
+        return list;
+      }
+      function peopleInDept(dept) {
+        return state.people.filter(function (p) { return p.dept === dept; })
+          .sort(function (a, b) { return a.name.localeCompare(b.name); });
+      }
+      function isAdminSignedIn() {
+        var p = currentUser ? personByName(currentUser) : null;
+        return !!(p && p.isAdmin);
+      }
+      function itemByLabel(label) {
+        if (!state) return null;
+        for (var i = 0; i < state.items.length; i++) if (state.items[i].label === label) return state.items[i];
+        return null;
+      }
+      function searchMatches() {
+        var q = searchQuery.trim().toLowerCase();
+        if (!q || !state) return [];
+        var list = state.items.filter(function (it) {
+          return it.label.toLowerCase().indexOf(q) !== -1;
+        });
+        list.sort(function (a, b) {
+          if (a.kind !== b.kind) return a.kind === "plate" ? -1 : 1;
+          if (a.kind === "plate") return plateSortKey(a.label) - plateSortKey(b.label);
+          return a.label.localeCompare(b.label);
+        });
+        return list;
+      }
+      function itemStatusDetail(it) {
+        if (it.assignedTo) {
+          return '<span class="chip assigned">Assigned</span> <span class="meta">held by <b>' + esc(it.assignedTo) + "</b></span>";
+        }
+        var e = openEntry(it.label);
+        if (e) {
+          return '<span class="chip out">Out</span> <span class="meta">with <b>' + esc(e.holder) + "</b> since " +
+            esc(fmtTime(e.outAt)) + " (" + esc(howLong(e.outAt)) + ") · issued by " + esc(e.outBy) + "</span>";
+        }
+        return '<span class="chip free">Available</span> <span class="meta">not out and not assigned</span>';
+      }
+
+      /* ---------- Rendering ---------- */
+      function render() {
+        if (!state) return;
+        $("loadingBox").style.display = "none";
+        renderSearch();
+        renderSignIn();
+        renderIssueForm();
+        renderOut();
+        renderAssigned();
+        renderInventory();
+        renderPeople();
+        renderLog();
+      }
+      function renderSearch() {
+        var resBox = $("searchResults");
+        var detBox = $("searchDetail");
+        if (!state) { resBox.innerHTML = ""; detBox.innerHTML = ""; return; }
+        var q = searchQuery.trim();
+        if (!q) {
+          resBox.innerHTML = '<p class="empty">Start typing — partial matches work, like “61168”, “0929”, or “Prep”.</p>';
+        } else {
+          var matches = searchMatches();
+          if (!matches.length) {
+            resBox.innerHTML = '<p class="empty">No plates, transporters, or gas cards match “' + esc(q) + '”.</p>';
+          } else {
+            resBox.innerHTML = '<p class="meta" style="margin-top:10px">' + matches.length + (matches.length === 1 ? " match" : " matches") + " — tap one to see its history.</p>" +
+              matches.map(function (it) {
+                return '<button type="button" class="resultbtn" data-search-item="' + esc(it.label) + '" aria-pressed="' + (searchSelected === it.label ? "true" : "false") + '">' +
+                  '<span class="item-label">' + esc(it.label) + "</span>" +
+                  itemStatusChip(it) +
+                  '<span class="spacer"></span>' +
+                  '<span class="meta">History ›</span>' +
+                  "</button>";
+              }).join("");
+            var btns = resBox.querySelectorAll("[data-search-item]");
+            for (var i = 0; i < btns.length; i++) {
+              btns[i].addEventListener("click", function () {
+                searchSelected = this.getAttribute("data-search-item");
+                renderSearch();
+                var d = $("searchDetail");
+                if (d && d.scrollIntoView) d.scrollIntoView({ block: "nearest", behavior: "smooth" });
+              });
+            }
+          }
+        }
+        // Detail: current status + full history, newest first
+        if (!searchSelected) { detBox.innerHTML = ""; return; }
+        var it = itemByLabel(searchSelected);
+        if (!it) { searchSelected = null; detBox.innerHTML = ""; return; }
+        var entries = state.log.filter(function (e) { return e.item === it.label; })
+          .slice().sort(function (a, b) { return new Date(b.outAt) - new Date(a.outAt); });
+        var html = '<div class="detailbox">' +
+          "<h3>" + esc(it.label) + "</h3>" +
+          '<p class="statusline">' + itemStatusDetail(it) + "</p>" +
+          (it.note ? '<p class="note">' + esc(it.note) + "</p>" : "") +
+          '<div class="history-head">History' + (entries.length ? " — " + entries.length + (entries.length === 1 ? " trip" : " trips") : "") + "</div>";
+        if (!entries.length) {
+          html += '<p class="empty">No activity logged for this item yet — it has never been checked out.</p>';
+        } else {
+          html += entries.map(function (e) {
+            var line = '<div class="row logentry">' +
+              '<span class="meta">to <b>' + esc(e.holder) + "</b> · out by " + esc(e.outBy) + ' · <span class="when">' + esc(fmtTime(e.outAt)) + "</span></span>";
+            if (e.backAt) {
+              line += '<span class="note">Returned — taken back by ' + esc(e.backBy || "") + " · " + esc(fmtTime(e.backAt)) + "</span>";
+            } else {
+              line += '<span class="chip out">Still out</span>';
+            }
+            return line + "</div>";
+          }).join("");
+        }
+        html += "</div>";
+        detBox.innerHTML = html;
+      }
+      function renderSignIn() {
+        var signed = !!currentUser;
+        $("signedOut").hidden = signed;
+        $("signedIn").hidden = !signed;
+        if (signed) {
+          var p = personByName(currentUser);
+          $("whoName").textContent = currentUser;
+          $("whoRole").textContent = p ? (p.title ? p.title + " · " : "") + (p.isAdmin ? "Admin" : "Manager") : "";
+          return;
+        }
+        var sel = $("mgrSelect");
+        var prev = sel.value;
+        var managers = state.people.filter(function (p) { return p.canIssue; })
+          .sort(function (a, b) { return a.name.localeCompare(b.name); });
+        sel.innerHTML = managers.map(function (p) {
+          return '<option value="' + esc(p.name) + '">' + esc(p.name) + "</option>";
+        }).join("");
+        if (prev && personByName(prev)) sel.value = prev;
+        updatePinFields();
+      }
+      function updatePinFields() {
+        var p = personByName($("mgrSelect").value);
+        var needsSet = !!(p && !p.pin);
+        $("pin2Wrap").hidden = !needsSet;
+        $("pinLabel").textContent = needsSet ? "Choose a PIN (4+ digits)" : "PIN";
+        $("pinHint").textContent = needsSet
+          ? p.name.split(" ")[0] + " hasn't set a PIN yet — this first sign-in creates it."
+          : "";
+      }
+      function renderIssueForm() {
+        if (!state) return;
+        $("kindPlate").setAttribute("aria-pressed", issueKind === "plate" ? "true" : "false");
+        $("kindCard").setAttribute("aria-pressed", issueKind === "card" ? "true" : "false");
+        $("itemLabel").textContent = issueKind === "plate" ? "Plate" : "Gas card";
+        var avail = sortedItems(issueKind).filter(function (it) { return !it.assignedTo && !isOut(it.label); });
+        var itemSel = $("itemSelect");
+        var prevItem = itemSel.value;
+        // Dropdown entries show the item label only — the item's note is never
+        // appended here; full notes stay in Inventory and on the item's record.
+        itemSel.innerHTML = avail.length
+          ? avail.map(function (it) { return '<option value="' + esc(it.label) + '">' + esc(it.label) + "</option>"; }).join("")
+          : '<option value="">— none available —</option>';
+        if (prevItem && avail.some(function (it) { return it.label === prevItem; })) itemSel.value = prevItem;
+
+        var deptSel = $("deptSelect");
+        var prevDept = deptSel.value || "Manager";
+        deptSel.innerHTML = DEPTS.map(function (d) { return '<option value="' + d + '">' + d + "</option>"; }).join("");
+        deptSel.value = DEPTS.indexOf(prevDept) >= 0 ? prevDept : "Manager";
+
+        var people = peopleInDept(deptSel.value);
+        var personSel = $("personSelect");
+        var prevPerson = personSel.value;
+        personSel.innerHTML = people.length
+          ? people.map(function (p) { return '<option value="' + esc(p.name) + '">' + esc(p.name) + "</option>"; }).join("")
+          : '<option value="">— nobody in this department —</option>';
+        if (prevPerson && people.some(function (p) { return p.name === prevPerson; })) personSel.value = prevPerson;
+
+        var btn = $("issueBtn");
+        if (!currentUser) {
+          btn.disabled = true;
+          btn.textContent = "Sign in above to check out";
+        } else {
+          btn.disabled = !(avail.length && people.length);
+          btn.textContent = "Check out " + (itemSel.value || "") + (personSel.value ? " to " + personSel.value : "");
+        }
+      }
+      function renderOut() {
+        var open = state.log.filter(function (e) { return !e.backAt; })
+          .sort(function (a, b) { return new Date(a.outAt) - new Date(b.outAt); });
+        $("outCount").textContent = open.length ? "— " + open.length + " out" : "";
+        if (!open.length) { $("outList").innerHTML = '<p class="empty">Nothing is out right now.</p>'; return; }
+        $("outList").innerHTML = open.map(function (e) {
+          return '<div class="row">' +
+            '<span class="item-label">' + esc(e.item) + "</span>" +
+            '<span class="chip out">' + esc(howLong(e.outAt)) + "</span>" +
+            '<span class="meta">with <b>' + esc(e.holder) + "</b> · issued by " + esc(e.outBy) + " · " + esc(fmtTime(e.outAt)) + "</span>" +
+            '<span class="spacer"></span>' +
+            (currentUser ? '<button type="button" class="primary" data-return="' + esc(e.item) + '">Return</button>' : "") +
+            "</div>";
+        }).join("");
+        var btns = $("outList").querySelectorAll("[data-return]");
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].addEventListener("click", function () { doReturn(this.getAttribute("data-return")); });
+        }
+      }
+      function renderAssigned() {
+        var list = state.items.filter(function (it) { return it.assignedTo; });
+        list.sort(function (a, b) { return plateSortKey(a.label) - plateSortKey(b.label) || a.label.localeCompare(b.label); });
+        $("assignedCount").textContent = list.length ? "— " + list.length : "";
+        $("assignedList").innerHTML = list.length ? list.map(function (it) {
+          return '<div class="row">' +
+            '<span class="item-label">' + esc(it.label) + "</span>" +
+            '<span class="chip assigned">Assigned</span>' +
+            '<span class="meta">held by <b>' + esc(it.assignedTo) + "</b></span>" +
+            (it.note ? '<span class="note">' + esc(it.note) + "</span>" : "") +
+            "</div>";
+        }).join("") : '<p class="empty">No standing assignments.</p>';
+      }
+      function itemStatusChip(it) {
+        if (it.assignedTo) return '<span class="chip assigned">Assigned</span>';
+        var e = openEntry(it.label);
+        if (e) return '<span class="chip out">Out — ' + esc(e.holder) + "</span>";
+        return '<span class="chip free">Available</span>';
+      }
+      function canSeeInventory() {
+        return currentUser === "Juan Taveras" || currentUser === "Colleen Fleischer";
+      }
+      function canSeePeople() {
+        return currentUser === "Juan Taveras" || currentUser === "Colleen Fleischer";
+      }
+      function renderInventory() {
+        $("inventorySection").hidden = !canSeeInventory();
+        if (!canSeeInventory()) return;
+        $("invCount").textContent = "— " + state.items.length + " items";
+        var html = '<div class="dept-head">Dealer plates &amp; transporters</div>';
+        html += sortedItems("plate").map(function (it) {
+          return '<div class="row"><span class="item-label">' + esc(it.label) + "</span>" + itemStatusChip(it) +
+            (it.note ? '<span class="note">' + esc(it.note) + "</span>" : "") + "</div>";
+        }).join("");
+        html += '<div class="dept-head">Gas cards</div>';
+        html += sortedItems("card").map(function (it) {
+          return '<div class="row"><span class="item-label">' + esc(it.label) + "</span>" + itemStatusChip(it) +
+            (it.note ? '<span class="note">' + esc(it.note) + "</span>" : "") + "</div>";
+        }).join("");
+        $("invList").innerHTML = html;
+      }
+      function deleteBlockReason(p) {
+        var holds = state.log.some(function (e) { return e.holder === p.name && !e.backAt; });
+        if (holds) return "currently has an item out";
+        var inLog = state.log.some(function (e) { return e.holder === p.name || e.outBy === p.name || e.backBy === p.name; });
+        if (inLog) return "appears in the Activity Log";
+        return "";
+      }
+      function renderPeople() {
+        $("peopleSection").hidden = !canSeePeople();
+        if (!canSeePeople()) return;
+        $("peopleCount").textContent = "— " + state.people.length;
+        var admin = isAdminSignedIn();
+        var html = "";
+        DEPTS.forEach(function (dept) {
+          var people = peopleInDept(dept);
+          if (!people.length) return;
+          html += '<div class="dept-head">' + esc(dept) + "</div>";
+          html += people.map(function (p) {
+            var chips = "";
+            if (p.isAdmin) chips += ' <span class="chip role">Admin</span>';
+            if (p.canIssue) chips += ' <span class="chip role">Can issue</span>';
+            else if (p.dept === "Manager") chips += ' <span class="chip role">Recipient only</span>';
+            var del = "";
+            if (admin) {
+              if (p.name === OWNER_NAME && currentUser !== OWNER_NAME) {
+                del = '<span class="spacer"></span><span class="meta">Protected — only Juan can change this record</span>';
+              } else if (p.name === currentUser) {
+                del = '<span class="spacer"></span><span class="meta">You — can\'t delete yourself</span>';
+              } else {
+                var reason = deleteBlockReason(p);
+                del = '<span class="spacer"></span>' + (reason
+                  ? '<span class="meta">Delete blocked: ' + esc(reason) + "</span>"
+                  : '<button type="button" class="danger deletebtn" data-delete="' + esc(p.name) + '">Delete</button>');
+              }
+            }
+            return '<div class="row"><span class="item-label" style="font-size:.98rem">' + esc(p.name) + "</span>" +
+              (p.title ? '<span class="meta">' + esc(p.title) + "</span>" : "") + chips + del + "</div>";
+          }).join("");
+        });
+        $("peopleList").innerHTML = html;
+        $("addForm").hidden = !admin;
+        if (admin) {
+          var nd = $("newDept");
+          if (!nd.options.length) nd.innerHTML = DEPTS.map(function (d) { return '<option value="' + d + '">' + d + "</option>"; }).join("");
+          var btns = $("peopleList").querySelectorAll("[data-delete]");
+          for (var i = 0; i < btns.length; i++) {
+            btns[i].addEventListener("click", function () { doDelete(this.getAttribute("data-delete")); });
+          }
+        }
+      }
+      function renderLog() {
+        var entries = state.log.slice().reverse();
+        $("logCount").textContent = entries.length ? "— " + entries.length + " entries" : "";
+        if (!entries.length) { $("logList").innerHTML = '<p class="empty">No activity yet.</p>'; return; }
+        $("logList").innerHTML = entries.map(function (e) {
+          var line = '<div class="row logentry">' +
+            '<span class="item-label" style="font-size:.98rem">' + esc(e.item) + "</span>" +
+            '<span class="meta">to <b>' + esc(e.holder) + "</b> · out by " + esc(e.outBy) + ' · <span class="when">' + esc(fmtTime(e.outAt)) + "</span></span>";
+          if (e.backAt) {
+            line += '<span class="note">Returned — taken back by ' + esc(e.backBy || "") + " · " + esc(fmtTime(e.backAt)) + "</span>";
+          } else {
+            line += '<span class="chip out">Still out</span>';
+          }
+          return line + "</div>";
+        }).join("");
+      }
+
+      /* ---------- Actions ---------- */
+      function doSignIn() {
+        showError("");
+        var name = $("mgrSelect").value;
+        var p = personByName(name);
+        if (!p) { showError("Pick your name first."); return; }
+        var pin = $("pinInput").value.trim();
+        if (pin.length < 4) { showError("PIN must be at least 4 digits."); return; }
+        if (!p.pin) {
+          var pin2 = $("pin2Input").value.trim();
+          if (pin !== pin2) { showError("The two PINs don't match — try again."); return; }
+          sha256hex(pin).then(function (hash) {
+            return mutate(function (next) {
+              for (var i = 0; i < next.people.length; i++) {
+                if (next.people[i].name === name) next.people[i].pin = hash;
+              }
+            }, name).then(function () {
+              currentUser = name;
+              $("pinInput").value = ""; $("pin2Input").value = "";
+              render();
+              showOk("PIN set. You're signed in as " + name + ".");
+            });
+          }).catch(function (e) { showError("Sign-in didn't save: " + e.message); });
+        } else {
+          sha256hex(pin).then(function (hash) {
+            if (hash === p.pin) {
+              currentUser = name;
+              $("pinInput").value = "";
+              render();
+              showOk("Signed in as " + name + ".");
+            } else {
+              showError("That PIN doesn't match. Nothing was changed.");
+            }
+          });
+        }
+      }
+      function doIssue() {
+        showError("");
+        if (!currentUser) { showError("Sign in as a manager first."); return; }
+        var item = $("itemSelect").value;
+        var holder = $("personSelect").value;
+        if (!item) { showError("No item of that type is available right now."); return; }
+        if (!holder) { showError("Pick who it's issued to."); return; }
+        var by = currentUser;
+        mutate(function (next) {
+          var already = next.log.some(function (e) { return e.item === item && !e.backAt; });
+          if (already) throw new Error(item + " was just checked out by someone else — the board has been refreshed.");
+          next.log.push({ item: item, holder: holder, outBy: by, outAt: new Date().toISOString(), backBy: null, backAt: null });
+        }).then(function () {
+          showOk(item + " checked out to " + holder + ".");
+        }).catch(function (e) { showError("Check-out didn't save: " + e.message); });
+      }
+      function doReturn(item) {
+        showError("");
+        if (!currentUser) { showError("Sign in as a manager first."); return; }
+        var by = currentUser;
+        mutate(function (next) {
+          for (var i = 0; i < next.log.length; i++) {
+            if (next.log[i].item === item && !next.log[i].backAt) {
+              next.log[i].backBy = by;
+              next.log[i].backAt = new Date().toISOString();
+              return;
+            }
+          }
+          throw new Error(item + " is no longer out — the board has been refreshed.");
+        }).then(function () {
+          showOk(item + " returned.");
+        }).catch(function (e) { showError("Return didn't save: " + e.message); });
+      }
+      function doAdd() {
+        showError("");
+        var name = $("newName").value.trim();
+        var dept = $("newDept").value;
+        var title = $("newTitle").value.trim();
+        if (!name) { showError("Enter the employee's name."); return; }
+        if (personByName(name)) { showError(name + " is already on the roster."); return; }
+        mutate(function (next) {
+          next.people.push({ name: name, dept: dept, title: title, canIssue: false, isAdmin: false, pin: null });
+        }).then(function () {
+          $("newName").value = ""; $("newTitle").value = "";
+          showOk(name + " added to " + dept + ".");
+        }).catch(function (e) { showError("Add didn't save: " + e.message); });
+      }
+      function doDelete(name) {
+        showError("");
+        var p = personByName(name);
+        if (!p) return;
+        if (name === OWNER_NAME && currentUser !== OWNER_NAME) {
+          showError(OWNER_NAME + "'s record is protected — only " + OWNER_NAME + " can remove or change it.");
+          return;
+        }
+        if (name === currentUser) { showError("You can't delete yourself."); return; }
+        var reason = deleteBlockReason(p);
+        if (reason) { showError("Can't delete " + name + ": " + reason + "."); return; }
+        mutate(function (next) {
+          next.people = next.people.filter(function (x) { return x.name !== name; });
+        }).then(function () {
+          showOk(name + " removed from the roster.");
+        }).catch(function (e) { showError("Delete didn't save: " + e.message); });
+      }
+
+      /* ---------- Wiring ---------- */
+      $("searchInput").addEventListener("input", function () {
+        searchQuery = this.value;
+        var q = searchQuery.trim().toLowerCase();
+        if (searchSelected && searchSelected.toLowerCase().indexOf(q) === -1) searchSelected = null;
+        if (!q) searchSelected = null;
+        renderSearch();
+      });
+      $("searchClearBtn").addEventListener("click", function () {
+        searchQuery = "";
+        searchSelected = null;
+        $("searchInput").value = "";
+        renderSearch();
+        $("searchInput").focus();
+      });
+      $("mgrSelect").addEventListener("change", updatePinFields);
+      $("signInBtn").addEventListener("click", doSignIn);
+      $("pinInput").addEventListener("keydown", function (e) { if (e.key === "Enter") doSignIn(); });
+      $("pin2Input").addEventListener("keydown", function (e) { if (e.key === "Enter") doSignIn(); });
+      $("signOutBtn").addEventListener("click", function () {
+        currentUser = null;
+        showError("");
+        render();
+        showOk("Signed out. The board is view-only now.");
+      });
+      $("kindPlate").addEventListener("click", function () { issueKind = "plate"; renderIssueForm(); });
+      $("kindCard").addEventListener("click", function () { issueKind = "card"; renderIssueForm(); });
+      $("deptSelect").addEventListener("change", renderIssueForm);
+      $("itemSelect").addEventListener("change", renderIssueForm);
+      $("personSelect").addEventListener("change", renderIssueForm);
+      $("issueBtn").addEventListener("click", doIssue);
+      $("addBtn").addEventListener("click", doAdd);
+      $("refreshBtn").addEventListener("click", function () { refresh(true); });
+
+      refresh(false);
+      setInterval(function () { refresh(false); }, 30000);
+    </script>
+  </body>
+</html>
