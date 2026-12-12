@@ -683,9 +683,9 @@
         if (prevItem && avail.some(function (it) { return it.label === prevItem; })) itemSel.value = prevItem;
 
         var deptSel = $("deptSelect");
-        var prevDept = deptSel.value || "Managers";
+        var prevDept = deptSel.value || "Sales";
         deptSel.innerHTML = DEPTS.map(function (d) { return '<option value="' + d + '">' + d + "</option>"; }).join("");
-        deptSel.value = DEPTS.indexOf(prevDept) >= 0 ? prevDept : "Managers";
+        deptSel.value = DEPTS.indexOf(prevDept) >= 0 ? prevDept : "Sales";
 
         var people = peopleInDept(deptSel.value);
         var personSel = $("personSelect");
@@ -864,6 +864,7 @@
             }, name).then(function () {
               currentUser = name;
               $("pinInput").value = ""; $("pin2Input").value = "";
+              $("deptSelect").selectedIndex = -1;
               render();
               showOk("PIN set. You're signed in as " + name + ".");
             });
@@ -873,6 +874,7 @@
             if (hash === p.pin) {
               currentUser = name;
               $("pinInput").value = "";
+              $("deptSelect").selectedIndex = -1;
               render();
               showOk("Signed in as " + name + ".");
             } else {
@@ -1028,6 +1030,7 @@
         currentUser = null;
         $("curPinInput").value = ""; $("newPinInput").value = ""; $("newPin2Input").value = "";
         $("changePinForm").hidden = true;
+        $("deptSelect").selectedIndex = -1;
         showError("");
         render();
         showOk("Signed out.");
