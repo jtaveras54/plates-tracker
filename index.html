@@ -795,10 +795,11 @@
         $("invList").innerHTML = html;
       }
       function deleteBlockReason(p) {
-        var holds = state.log.some(function (e) { return e.holder === p.name && !e.backAt; });
-        if (holds) return "currently has an item out";
-        var inLog = state.log.some(function (e) { return e.holder === p.name || e.outBy === p.name || e.backBy === p.name; });
-        if (inLog) return "appears in the Activity Log";
+        var open = null;
+        for (var i = 0; i < state.log.length; i++) {
+          if (state.log[i].holder === p.name && !state.log[i].backAt) { open = state.log[i]; break; }
+        }
+        if (open) return "has " + open.item + " out right now";
         return "";
       }
       function renderPeople() {
