@@ -956,10 +956,14 @@
         }
       }
       function renderLog() {
+        // The Activity log shows only the last 20 entries; anything older is
+        // found through Search, which shows an item's full history.
         var entries = state.log.slice().reverse();
-        $("logCount").textContent = entries.length ? "— " + entries.length + " entries" : "";
-        if (!entries.length) { $("logList").innerHTML = '<p class="empty">No activity yet.</p>'; return; }
-        $("logList").innerHTML = entries.map(function (e) {
+        var total = entries.length;
+        var shown = entries.slice(0, 20);
+        $("logCount").textContent = total ? (total > 20 ? "— last 20 of " + total + " entries" : "— " + total + " entries") : "";
+        if (!shown.length) { $("logList").innerHTML = '<p class="empty">No activity yet.</p>'; return; }
+        $("logList").innerHTML = shown.map(function (e) {
           var line = '<div class="row logentry">' +
             '<span class="item-label" style="font-size:.98rem">' + esc(e.item) + "</span>" +
             '<span class="meta">to <b>' + esc(e.holder) + "</b> · out by " + esc(e.outBy) + ' · <span class="when">' + esc(fmtTime(e.outAt)) + "</span></span>";
