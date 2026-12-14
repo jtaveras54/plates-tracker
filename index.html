@@ -126,6 +126,8 @@
       .meta b { color: var(--ink); font-weight: 700; }
       .row .spacer { flex: 1; }
       .note { color: var(--ink-soft); font-size: .85rem; flex-basis: 100%; }
+      .noteedit { flex-basis: 100%; display: flex; gap: 8px; align-items: center; }
+      .noteedit input { flex: 1; }
       .chip {
         display: inline-block; padding: 2px 9px; border-radius: 999px;
         font-size: .78rem; font-weight: 700; white-space: nowrap;
@@ -337,6 +339,8 @@
       var issueKind = "plate";   // "plate" | "card"
       var searchQuery = "";      // current search text (this tab only)
       var searchSelected = null; // label of the item whose history is open
+      var noteEditLabel = null;  // label of the assigned item whose note is being edited
+      var noteEditDraft = "";    // in-progress note text, kept across re-renders
       var busy = false;          // a write is in flight
       var writeChain = Promise.resolve();
 
@@ -788,17 +792,72 @@
         }
       }
       function renderAssigned() {
+        // Preserve any in-progress note edit across re-renders (e.g. the
+        // 30-second auto-refresh) by stashing the typed text first.
+        var openInput = $("noteEditInput");
+        if (openInput) noteEditDraft = openInput.value;
         var list = state.items.filter(function (it) { return it.assignedTo; });
         list.sort(function (a, b) { return plateSortKey(a.label) - plateSortKey(b.label) || a.label.localeCompare(b.label); });
         $("assignedCount").textContent = list.length ? "— " + list.length : "";
         $("assignedList").innerHTML = list.length ? list.map(function (it) {
-          return '<div class="row">' +
+          var row = '<div class="row">' +
             '<span class="item-label">' + esc(it.label) + "</span>" +
             '<span class="chip assigned">Assigned</span>' +
-            '<span class="meta">held by <b>' + esc(it.assignedTo) + "</b></span>" +
-            (it.note ? '<span class="note">' + esc(it.note) + "</span>" : "") +
-            "</div>";
+            '<span class="meta">held by <b>' + esc(it.assignedTo) + "</b></span>";
+          if (currentUser && noteEditLabel === it.label) {
+            row += '<span class="noteedit">' +
+              '<input type="text" id="noteEditInput" value="' + esc(noteEditDraft) + '" aria-label="Note for ' + esc(it.label) + '">' +
+              '<button type="button" class="primary" data-notesave="' + esc(it.label) + '">Save</button>' +
+              '<button type="button" data-notecancel="1">Cancel</button>' +
+              "</span>";
+          } else {
+            row += (it.note ? '<span class="note">' + esc(it.note) + "</span>" : "") +
+              (currentUser ? '<span class="spacer"></span><button type="button" data-noteedit="' + esc(it.label) + '">' + (it.note ? "Edit note" : "Add note") + "</button>" : "");
+          }
+          return row + "</div>";
         }).join("") : '<p class="empty">No standing assignments.</p>';
+        var edits = $("assignedList").querySelectorAll("[data-noteedit]");
+        for (var i = 0; i < edits.length; i++) {
+          edits[i].addEventListener("click", function () {
+            noteEditLabel = this.getAttribute("data-noteedit");
+            var it = itemByLabel(noteEditLabel);
+            noteEditDraft = it ? (it.note || "") : "";
+            render();
+            var inp = $("noteEditInput");
+            if (inp) { inp.focus(); inp.select(); }
+          });
+        }
+        var saves = $("assignedList").querySelectorAll("[data-notesave]");
+        for (var j = 0; j < saves.length; j++) {
+          saves[j].addEventListener("click", function () { doSaveNote(this.getAttribute("data-notesave")); });
+        }
+        var cancels = $("assignedList").querySelectorAll("[data-notecancel]");
+        for (var k = 0; k < cancels.length; k++) {
+          cancels[k].addEventListener("click", function () { noteEditLabel = null; render(); });
+        }
+        var inp2 = $("noteEditInput");
+        if (inp2) {
+          inp2.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") { e.preventDefault(); doSaveNote(noteEditLabel); }
+            if (e.key === "Escape") { noteEditLabel = null; render(); }
+          });
+        }
+      }
+      function doSaveNote(label) {
+        showError("");
+        if (!currentUser) { showError("Sign in as a manager first."); return; }
+        var inp = $("noteEditInput");
+        var newNote = inp ? inp.value.trim() : "";
+        mutate(function (next) {
+          for (var i = 0; i < next.items.length; i++) {
+            if (next.items[i].label === label) { next.items[i].note = newNote; return; }
+          }
+          throw new Error(label + " was not found — the board has been refreshed.");
+        }).then(function () {
+          noteEditLabel = null;
+          render();
+          showOk("Note saved for " + label + ".");
+        }).catch(function (e) { showError("Note didn't save: " + e.message); });
       }
       function itemStatusChip(it) {
         if (it.assignedTo) return '<span class="chip assigned">Assigned</span>';
