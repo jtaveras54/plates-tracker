@@ -845,7 +845,7 @@
       }
       function doSaveNote(label) {
         showError("");
-        if (!canEditNotes()) { showError("Only Juan Taveras and Colleen Fleischer can edit notes."); return; }
+        if (!canEditNotes()) { showError("Only Juan Taveras, Colleen Fleischer, and Joseph Modafferi can edit notes."); return; }
         var inp = $("noteEditInput");
         var newNote = inp ? inp.value.trim() : "";
         mutate(function (next) {
@@ -866,7 +866,7 @@
         return '<span class="chip free">Available</span>';
       }
       function canEditNotes() {
-        return currentUser === "Juan Taveras" || currentUser === "Colleen Fleischer";
+        return currentUser === "Juan Taveras" || currentUser === "Colleen Fleischer" || currentUser === "Joseph Modafferi";
       }
       function canSeeInventory() {
         return currentUser === "Juan Taveras" || currentUser === "Colleen Fleischer";
