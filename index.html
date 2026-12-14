@@ -804,7 +804,7 @@
             '<span class="item-label">' + esc(it.label) + "</span>" +
             '<span class="chip assigned">Assigned</span>' +
             '<span class="meta">held by <b>' + esc(it.assignedTo) + "</b></span>";
-          if (currentUser && noteEditLabel === it.label) {
+          if (canEditNotes() && noteEditLabel === it.label) {
             row += '<span class="noteedit">' +
               '<input type="text" id="noteEditInput" value="' + esc(noteEditDraft) + '" aria-label="Note for ' + esc(it.label) + '">' +
               '<button type="button" class="primary" data-notesave="' + esc(it.label) + '">Save</button>' +
@@ -812,7 +812,7 @@
               "</span>";
           } else {
             row += (it.note ? '<span class="note">' + esc(it.note) + "</span>" : "") +
-              (currentUser ? '<span class="spacer"></span><button type="button" data-noteedit="' + esc(it.label) + '">' + (it.note ? "Edit note" : "Add note") + "</button>" : "");
+              (canEditNotes() ? '<span class="spacer"></span><button type="button" data-noteedit="' + esc(it.label) + '">' + (it.note ? "Edit note" : "Add note") + "</button>" : "");
           }
           return row + "</div>";
         }).join("") : '<p class="empty">No standing assignments.</p>';
@@ -845,7 +845,7 @@
       }
       function doSaveNote(label) {
         showError("");
-        if (!currentUser) { showError("Sign in as a manager first."); return; }
+        if (!canEditNotes()) { showError("Only Juan Taveras and Colleen Fleischer can edit notes."); return; }
         var inp = $("noteEditInput");
         var newNote = inp ? inp.value.trim() : "";
         mutate(function (next) {
@@ -864,6 +864,9 @@
         var e = openEntry(it.label);
         if (e) return '<span class="chip out">Out — ' + esc(e.holder) + "</span>";
         return '<span class="chip free">Available</span>';
+      }
+      function canEditNotes() {
+        return currentUser === "Juan Taveras" || currentUser === "Colleen Fleischer";
       }
       function canSeeInventory() {
         return currentUser === "Juan Taveras" || currentUser === "Colleen Fleischer";
